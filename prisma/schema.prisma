@@ -1,0 +1,81 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model user {
+  id          Int        @id @default(autoincrement())
+  nama        String
+  email       String     @unique
+  password    String
+  role        Role       @default(USER)
+  createdAt   DateTime   @default(now())
+  pelangganId Int?       @unique
+  pelanggan   pelanggan? @relation(fields: [pelangganId], references: [id], map: "User_pelangganId_fkey")
+  transaksi   transaksi[]
+}
+
+model pelanggan {
+  id        Int         @id @default(autoincrement())
+  nama      String
+  email     String
+  telepon   String
+  alamat    String
+  createdAt DateTime
+  transaksi transaksi[]
+  user      user?
+}
+
+model produk {
+  id            Int             @id @default(autoincrement())
+  nama          String
+  rasa          String
+  harga         Int
+  stok          Int
+  deskripsi     String
+  gambar        String?
+  createdAt     DateTime
+  updatedAt     DateTime
+  transaksiitem transaksiitem[]
+}
+
+model transaksi {
+  id            Int             @id @default(autoincrement())
+  kodeTransaksi String
+  pelangganId   Int
+  userId        Int?
+  totalHarga    Int
+  tanggal       DateTime
+  status        String
+  pelanggan     pelanggan       @relation(fields: [pelangganId], references: [id], map: "Transaksi_pelangganId_fkey")
+  user          user?           @relation(fields: [userId], references: [id], map: "Transaksi_userId_fkey")
+  transaksiitem transaksiitem[]
+
+  @@index([pelangganId], map: "Transaksi_pelangganId_fkey")
+  @@index([userId], map: "Transaksi_userId_fkey")
+}
+
+model transaksiitem {
+  id          Int       @id @default(autoincrement())
+  transaksiId Int
+  produkId    Int
+  jumlah      Int
+  subtotal    Int
+  produk      produk    @relation(fields: [produkId], references: [id], map: "TransaksiItem_produkId_fkey")
+  transaksi   transaksi @relation(fields: [transaksiId], references: [id], onDelete: Cascade, map: "TransaksiItem_transaksiId_fkey")
+
+  @@index([produkId], map: "TransaksiItem_produkId_fkey")
+  @@index([transaksiId], map: "TransaksiItem_transaksiId_fkey")
+}
